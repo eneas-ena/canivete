@@ -360,9 +360,23 @@ function diagramar(html){
    2. TELA: abrir arquivo, revisar
    ===================================================================== */
 let atual = lerLS('atelie.rascunho', null);   // { titulo, ref, html, nome }
+/* O TEXTO e o título vêm da folha revisada (se o Bispo mudar "Tiago 1:8" para "Tiago 1:5-8", tudo passa a usar o novo) */
+function sincronizarCabecalho(){
+  if (!atual) return;
+  const f = $('#folha');
+  const tb = f.querySelector('.texto-base') || [...f.children].find(el => /^\s*TEXTO\s*:/i.test(el.textContent));
+  if (tb){
+    const r = tb.textContent.replace(/^\s*TEXTO\s*:\s*/i, '').replace(/\s+/g, ' ').trim().replace(/(\d+)\.(\d+)/, '$1:$2');
+    if (r) atual.ref = r;
+  }
+  const h1 = f.querySelector('h1.titulo');
+  const t = h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : '';
+  if (t && t !== String(atual.titulo || '').toUpperCase()) atual.titulo = t;
+}
 function mostrar(){
   const tem = !!(atual && atual.html);
   $('#folha').innerHTML = tem ? atual.html : '';
+  if (tem) sincronizarCabecalho();
   $('#folha').classList.toggle('ativa', tem);
   $('#barra').classList.toggle('ativa', tem);
   $('#entrada').style.display = tem ? 'none' : '';
@@ -394,7 +408,7 @@ $('#folha').addEventListener('input', () => {
   marcarBrancos();
   $('#salvo').textContent = 'Salvando…';
   clearTimeout(tSalvar);
-  tSalvar = setTimeout(() => { if (atual){ atual.html = $('#folha').innerHTML; gravarLS('atelie.rascunho', atual); $('#salvo').textContent = 'Alterações salvas ✓'; } }, 500);
+  tSalvar = setTimeout(() => { if (atual){ atual.html = $('#folha').innerHTML; sincronizarCabecalho(); gravarLS('atelie.rascunho', atual); $('#salvo').textContent = 'Alterações salvas ✓'; } }, 500);
 });
 
 // barra de revisão (mousedown evita perder a seleção no iPad)
@@ -568,6 +582,7 @@ const traco = r => String(r || '').replace(/(\d)-(\d)/g, '$1–$2');
 
 /* Lê a folha revisada: título, abertura, pontos (título + frase de impacto), conclusão */
 function lerFolha(){
+  sincronizarCabecalho();
   const f = $('#folha'); const els = [...f.children];
   const r = { titulo: frasear(atual.titulo), ref: atual.ref || '', abertura: '', pontos: [], conclusao: [], bigIdea: atual.bigIdea || '' };
   let secao = '', ponto = null, introUl = [];
