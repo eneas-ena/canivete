@@ -12,10 +12,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Memória" data-versao="0.16.0"></script>
+<script src="porteiro.js" data-app="Memória" data-versao="0.17.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+html{touch-action:manipulation}
 :root{
   --fundo:#0B1426; --cartao:#13213D; --cartao2:#182A4C; --texto:#F3EEDF; --mudo:#A8B3C7;
   --borda:#26385C; --ouro:#C9A227; --ouroTexto:#D9B64A; --marca:#2B2410; --perigo:#E58B7A;
@@ -147,7 +148,7 @@ mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
      (arquivos memoria_etapa1.sql e memoria_etapa1b.sql).
    · Login: porteiro.js (o mesmo dos outros apps pessoais).
    ===================================================================== */
-const VERSAO = '0.16.0';
+const VERSAO = '0.17.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 

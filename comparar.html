@@ -11,15 +11,16 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Comparar versões" data-versao="0.16.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
+<script src="porteiro.js" data-app="Comparar versões" data-versao="0.17.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
 <script src="../pregador-visual/fflate.min.js"></script>
 <script src="../pregador-visual/biblia.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Serif+Hebrew:wght@400;500&family=Noto+Serif:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{ --fundo:#0B1426; --cartao:#13213D; --cartao2:#182A4C; --texto:#F3EEDF; --mudo:#A8B3C7; --borda:#26385C; --ouro:#C9A227; --ouroTexto:#D9B64A; --perigo:#E58B7A; --ok:#7FC79A; --realce:rgba(201,162,39,.16); --dif:rgba(127,199,154,.22); }
 [data-tema="claro"]{ --fundo:#F5F1E6; --cartao:#FFFFFF; --cartao2:#F8F4EA; --texto:#0F1B33; --mudo:#4E5A70; --borda:#E2D9C2; --ouro:#C9A227; --ouroTexto:#7D600B; --perigo:#A33A26; --ok:#2E7D4F; --realce:rgba(201,162,39,.18); --dif:rgba(46,125,79,.16); }
 *{box-sizing:border-box}
+html{touch-action:manipulation}
 html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
 button,select,input{font:inherit}
 button{cursor:pointer}
@@ -70,6 +71,12 @@ table.grade{border-collapse:separate;border-spacing:0;width:100%;min-width:var(-
 .vazio-geral{padding:28px 18px;text-align:center}
 /* A Mensagem: uma célula só, ao lado de todos os versículos */
 .grade th.msg{color:var(--ouroTexto)}
+/* texto original: hebraico (da direita para a esquerda) e grego */
+.grade td.orig{min-width:260px;background:var(--cartao2)}
+.grade td.orig .o{font-family:'Noto Serif Hebrew','Noto Serif','SBL Hebrew','Times New Roman',serif;font-size:21px;line-height:1.75}
+.grade td.orig .o.heb{direction:rtl;text-align:right;font-size:23px}
+.grade td.orig .tr{font-size:13px;color:var(--mudo);font-style:italic;margin-top:4px;line-height:1.45}
+.grade th.orig a{color:var(--mudo);font-family:Inter,sans-serif;letter-spacing:0;font-size:11px;font-weight:400}
 .grade td.msg{vertical-align:top;min-width:300px;background:var(--cartao2);border-left:1px solid var(--borda)}
 .msg-fixo{position:sticky;top:64px}
 .msg-bloco + .msg-bloco{margin-top:16px;padding-top:12px;border-top:1px dashed var(--borda)}
@@ -175,7 +182,7 @@ summary{cursor:pointer}
 </div>
 
 <script>
-const VERSAO = '0.16.0';
+const VERSAO = '0.17.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 const IA_URL = 'https://promptflow-ia.eneaspr.workers.dev';
@@ -286,7 +293,9 @@ function pintarVersoes(){
       return `<button type="button" class="chip${sel ? ' sel' : ''}" data-sigla="${esc(b.sigla)}" title="${esc(titulo(b.sigla))}" aria-pressed="${sel}" ${!sel && cheio ? 'disabled' : ''}>${esc(b.sigla)}</button>`;
     }).join('')}
     <span class="aviso">até ${MAX_COMP}</span>
+    <button type="button" class="chip msgchip${escolha.original !== false ? ' sel' : ''}" id="chipOrig" aria-pressed="${escolha.original !== false}" title="Hebraico no AT, grego no NT (banco do InterTextus)">Original</button>
     <button type="button" class="chip msgchip${escolha.mensagem !== false ? ' sel' : ''}" id="chipMsg" aria-pressed="${escolha.mensagem !== false}" title="Eugene Peterson · texto incluído por você">A Mensagem</button></div>`;
+  $('#chipOrig').onclick = () => { escolha.original = escolha.original === false; gravarLS('canivete.comparar', escolha); pintarVersoes(); mostrar(false); };
   $('#chipMsg').onclick = () => { escolha.mensagem = escolha.mensagem === false; gravarLS('canivete.comparar', escolha); pintarVersoes(); mostrar(false); };
   $('#sPrincipal').onchange = e => { escolha.principal = e.target.value; escolha.outras = escolha.outras.filter(s => s !== escolha.principal); gravarLS('canivete.comparar', escolha); pintarVersoes(); mostrar(); };
   document.querySelectorAll('.chip[data-sigla]').forEach(b => b.onclick = () => {
@@ -343,6 +352,9 @@ async function mostrar(rolar){
     if (typeof x === 'string' && x[0] === '=') return { txt: '', html: `<span class="vazio">(junto com o v. ${esc(x.slice(1))})</span>` };
     return { txt: x, html: null };
   };
+  const comOrig = escolha.original !== false;
+  const orig = comOrig ? await capituloOriginal(atual.id, atual.cap) : null;
+  const heb = POR_ID[atual.id].i < 39;
   lidos = {};
   let linhas = '';
   for (let v = ini; v <= fim; v++){
@@ -353,7 +365,7 @@ async function mostrar(rolar){
       if (naRef && c.txt) (lidos[s] = lidos[s] || []).push(v + ' ' + c.txt);
       const html = c.html || (dif && i > 0 ? realcar(c.txt, base.txt) : esc(c.txt));
       return `<td class="${i === 0 ? 'principal' : ''}" lang="pt">${html}</td>`;
-    }).join('');
+    }).join('') + (comOrig ? celulaOriginal(orig, v, naRef, heb) : '');
     linhas += `<tr id="v${v}" class="${naRef && !soRef ? 'ref' : ''}"><td class="num">${v}</td>${cols}</tr>`;
   }
   const comMsg = escolha.mensagem !== false;
@@ -361,9 +373,9 @@ async function mostrar(rolar){
     const nLinhas = fim - ini + 1;
     linhas = linhas.replace('</tr>', `<td class="msg" rowspan="${nLinhas}" id="tdMsg"><div class="msg-fixo">${htmlMensagem()}</div></td></tr>`);
   }
-  const largura = 60 + versoes.length * 240 + (comMsg ? 300 : 0);
+  const largura = 60 + versoes.length * 240 + (comOrig ? 280 : 0) + (comMsg ? 300 : 0);
   area.innerHTML = `<div class="grade-caixa" id="caixa"><table class="grade" style="--largura:${largura}px">
-    <thead><tr><th class="num">v.</th>${versoes.map((s, i) => `<th scope="col">${esc(s)}${i === 0 ? ' · principal' : ''}<small>${esc(titulo(s))}</small></th>`).join('')}${comMsg ? '<th scope="col" class="msg">A MENSAGEM<small>Eugene Peterson · texto incluído por você</small></th>' : ''}</tr></thead>
+    <thead><tr><th class="num">v.</th>${versoes.map((s, i) => `<th scope="col">${esc(s)}${i === 0 ? ' · principal' : ''}<small>${esc(titulo(s))}</small></th>`).join('')}${comOrig ? `<th scope="col" class="orig">${heb ? 'HEBRAICO' : 'GREGO'}<small>${orig && orig.erro ? esc(orig.erro) : 'Texto original · <a href="https://eneas-ena.github.io/interlinear/?ref=' + encodeURIComponent(textoRef(atual)) + '" target="_blank" rel="noopener">abrir no InterTextus</a>'}</small></th>` : ''}${comMsg ? '<th scope="col" class="msg">A MENSAGEM<small>Eugene Peterson · texto incluído por você</small></th>' : ''}</tr></thead>
     <tbody>${linhas}</tbody></table></div>
     <div class="linha" style="margin-top:12px">
       ${atual.v1 && versoes.length > 1 ? '<button class="btn ouro" type="button" id="bIA">Análise comparativa com IA</button>' : ''}
@@ -532,6 +544,44 @@ document.addEventListener('click', ev => {
   }
 });
 
+/* =====================================================================
+   3c. TEXTO ORIGINAL — hebraico (AT) e grego (NT) do banco do InterTextus
+   (tabela interlinear: uma linha por palavra; versificação do original)
+   ===================================================================== */
+const STEP = ['Gen','Exo','Lev','Num','Deu','Jos','Jdg','Rut','1Sa','2Sa','1Ki','2Ki','1Ch','2Ch','Ezr','Neh','Est','Job','Psa','Pro','Ecc','Sng','Isa','Jer','Lam','Ezk','Dan','Hos','Jol','Amo','Oba','Jon','Mic','Nam','Hab','Zep','Hag','Zec','Mal',
+  'Mat','Mrk','Luk','Jhn','Act','Rom','1Co','2Co','Gal','Eph','Php','Col','1Th','2Th','1Ti','2Ti','Tit','Phm','Heb','Jas','1Pe','2Pe','1Jn','2Jn','3Jn','Jud','Rev'];
+let CODIGOS = null;   // id do Canivete → código do livro no banco do InterTextus
+async function codigosOriginal(){
+  if (CODIGOS) return CODIGOS;
+  CODIGOS = Object.fromEntries(LIVROS.map((l, i) => [l[0], STEP[i]]));
+  try {
+    const r = await fetch(`${SUPA_URL}/rest/v1/livros?select=livro,nome`, { headers: { apikey: SUPA_KEY } });
+    if (r.ok) (await r.json()).forEach(b => { const id = b.nome && idDoLivro(b.nome); if (id && b.livro) CODIGOS[id] = b.livro; });
+  } catch {}
+  return CODIGOS;
+}
+const ORIG = {};   // cache por capítulo
+const limpaOrig = t => String(t || '').replace(/[\/\\]/g, '').replace(/\s+/g, ' ').trim();
+async function capituloOriginal(id, cap){
+  const k = id + '|' + cap; if (ORIG[k]) return ORIG[k];
+  try {
+    const cod = (await codigosOriginal())[id];
+    const r = await fetch(`${SUPA_URL}/rest/v1/interlinear?livro=eq.${encodeURIComponent(cod)}&cap=eq.${cap}&order=vers.asc,ord.asc&select=vers,ord,heb,tr`, { headers: { apikey: SUPA_KEY } });
+    if (!r.ok) throw new Error('erro ' + r.status);
+    const vs = {};
+    (await r.json()).forEach(p => { const w = limpaOrig(p.heb); if (!w) return; const x = vs[p.vers] = vs[p.vers] || { o: [], t: [] }; x.o.push(w); const t = limpaOrig(p.tr); if (t) x.t.push(t); });
+    const out = { vs, vazio: !Object.keys(vs).length };
+    if (out.vazio) out.erro = 'Este capítulo não está no banco do original';
+    return ORIG[k] = out;
+  } catch (e){ return { vs: {}, vazio: true, erro: 'Sem conexão com o banco do original' }; }
+}
+function celulaOriginal(orig, v, naRef, heb){
+  const x = orig && orig.vs[v];
+  if (!x) return `<td class="orig"><span class="vazio">${orig && orig.vazio ? '' : '—'}</span></td>`;
+  if (naRef) lidos['__orig'] = (lidos['__orig'] || []).concat(v + ' ' + x.o.join(' '));
+  return `<td class="orig"><div class="o${heb ? ' heb' : ''}" lang="${heb ? 'he' : 'grc'}" dir="${heb ? 'rtl' : 'ltr'}">${esc(x.o.join(' '))}</div>${x.t.length ? `<div class="tr">${esc(x.t.join(' '))}</div>` : ''}</td>`;
+}
+
 function abrir(texto){
   const r = lerRef(texto);
   if (!r){ $('#msg').innerHTML = '<span class="erro">Não entendi a referência. Exemplos: Hebreus 12:1-3 · Sl 23 · 1 Jo 3:16</span>'; return; }
@@ -563,7 +613,8 @@ async function analisar(){
   const versoes = [escolha.principal, ...escolha.outras].filter(s => lidos[s]);
   if (versoes.length < 2){ $('#msg').innerHTML = '<span class="erro">Escolha ao menos duas versões que tenham este texto.</span>'; return; }
   const ref = textoRef(atual);
-  const textos = versoes.map(s => `${s} (${(BIBLIAS.find(b => b.sigla === s) || {}).titulo || s}):\n${lidos[s].join(' ')}`).join('\n\n');
+  const textos = versoes.map(s => `${s} (${(BIBLIAS.find(b => b.sigla === s) || {}).titulo || s}):\n${lidos[s].join(' ')}`).join('\n\n')
+    + (lidos['__orig'] ? `\n\nTEXTO ORIGINAL (${POR_ID[atual.id].i < 39 ? 'hebraico' : 'grego'}, versificação do original):\n${lidos['__orig'].join(' ')}` : '');
   const pedido = `Texto: ${ref}
 
 ${textos}
