@@ -10,8 +10,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script src="perfil.js"></script>
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Comparar versões" data-versao="0.17.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
+<script src="porteiro.js" data-app="Comparar versões" data-versao="0.18.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
 <script src="../pregador-visual/fflate.min.js"></script>
 <script src="../pregador-visual/biblia.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -182,7 +183,7 @@ summary{cursor:pointer}
 </div>
 
 <script>
-const VERSAO = '0.17.0';
+const VERSAO = '0.18.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 const IA_URL = 'https://promptflow-ia.eneaspr.workers.dev';
@@ -607,7 +608,11 @@ $('#oDif').checked = lerLS('canivete.comparar.dif', true);
 /* =====================================================================
    4. ANÁLISE COMPARATIVA COM IA (texto aparecendo na tela)
    ===================================================================== */
-const PROMPT_ANALISE = `Você é um exegeta e professor de homilética, das tradições batista e pentecostal, que ajuda um pastor a preparar sermões e estudos. Compare traduções da Bíblia em português com rigor e linguagem clara.
+const PROMPT_ANALISE = window.PERFIL_TEOLOGICO + `
+
+---
+
+Você é um exegeta e professor de homilética, segundo o PERFIL TEOLÓGICO DO BISPO acima, que ajuda o Bispo a preparar sermões e estudos. Compare traduções da Bíblia em português com rigor e linguagem clara. Cite as versões só com as palavras que estão nos textos fornecidos; no original, use apenas palavras presentes no texto original fornecido, sem inventar número de Strong nem etimologia. Se houver algo concreto a conferir, acrescente no fim a seção PONTOS QUE EXIGEM VERIFICAÇÃO.
 Responda em português do Brasil, sem Markdown (sem #, * ou **). Use os títulos de seção exatamente como pedidos, cada um sozinho numa linha, em MAIÚSCULAS.`;
 async function analisar(){
   const versoes = [escolha.principal, ...escolha.outras].filter(s => lidos[s]);
@@ -625,9 +630,11 @@ DIFERENÇAS QUE IMPORTAM
 O QUE ESTÁ NO ORIGINAL
 (as palavras-chave em grego ou hebraico por trás dessas diferenças, transliteradas e explicadas de forma simples, e qual tradução fica mais perto do original em cada caso)
 PARA A PREGAÇÃO
-(qual versão usar para ler em público e qual citar para iluminar um ponto, e uma ou duas ideias de aplicação que as diferenças sugerem)`;
+(qual versão usar para ler em público e qual citar para iluminar um ponto, e uma ou duas ideias de aplicação que as diferenças sugerem)
+PONTOS QUE EXIGEM VERIFICAÇÃO
+(só se houver algo concreto a conferir; senão, omita esta seção)`;
   const caixa = $('#ia'), btn = $('#bIA');
-  $('#cIA').hidden = false; $('#iaSub').textContent = ref + ' · ' + versoes.join(', ');
+  $('#cIA').hidden = false; $('#iaSub').textContent = ref + ' · ' + versoes.join(', ') + ' · gerado por IA a partir do seu Perfil Teológico: confira antes de usar';
   caixa.innerHTML = '<span class="aviso">Conectando à IA…</span>'; btn.disabled = true;
   $('#cIA').scrollIntoView({ behavior: 'smooth', block: 'start' });
   let texto = '';

@@ -10,8 +10,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script src="perfil.js"></script>
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Ateliê do Sermão" data-versao="0.17.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
+<script src="porteiro.js" data-app="Ateliê do Sermão" data-versao="0.18.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
 <script src="../pregador-visual/biblia.js"></script>
 <script src="mammoth.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -248,7 +249,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
    · Saem: Big Idea, "Desenvolvimento", rótulos, transições, Desafio Final, Apelo, Resumindo
    · Itálico (palavras gregas) e negrito do original são mantidos
    ===================================================================== */
-const VERSAO = '0.17.0';
+const VERSAO = '0.18.0';
 const BRONZE = 'AB7942';
 
 const $ = s => document.querySelector(s);
@@ -665,7 +666,7 @@ Responda SOMENTE com um objeto JSON, sem texto antes ou depois:
 {"rotulo_abertura": "2 a 4 palavras em MAIÚSCULAS que situam a cena (ex.: MEIA-NOITE EM FILIPOS)",
  "subrefs": ["a passagem exata de cada ponto dentro de ${base.ref}, no formato Livro cap:v–v", ...] (uma por ponto, na ordem),
  "conclusao": {"rotulo": "2 a 3 palavras em MAIÚSCULAS", "linhas": [["Verbo ou palavra-chave", "complemento curto, até 6 palavras"], ...] (3 a 5 linhas que resumem o movimento do sermão)}}`;
-  const sistema = 'Você ajuda um bispo a montar os slides do sermão dele. Seja fiel ao texto do sermão; não invente conteúdo novo. Português do Brasil.';
+  const sistema = window.PERFIL_TEOLOGICO + '\n\n---\n\nVocê ajuda o Bispo a montar os slides do sermão dele. Seja fiel ao texto do sermão; não invente conteúdo novo nem referências. Português do Brasil.';
   const r = await fetch('https://promptflow-ia.eneaspr.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'claude-sonnet-5-5', thinking: { type: 'between_tools' }, max_tokens: 900, system: sistema, messages: [{ role: 'user', content: sistema + '\n\n' + pedido }] }) });
   const j = await r.json();
@@ -1017,23 +1018,28 @@ if ('serviceWorker' in navigator && location.protocol === 'https:'){ navigator.s
    O resultado passa pela mesma diagramação do DOCX da Adapta.
    ===================================================================== */
 const G_IA = 'https://promptflow-ia.eneaspr.workers.dev';
+const AVISO_IA = '<div class="aviso">⚠ Texto gerado por IA a partir do seu Perfil Teológico. Confira referências, citações e palavras do original antes de pregar.</div>';
 const G_MODELO = 'claude-sonnet-5-5';
-const PROMPT_SERMAO = `Aja como um teólogo cristão experiente, expositor bíblico e pregador com sólida formação nas tradições batista e pentecostal, com domínio avançado de hermenêutica, exegese e homilética, e grande habilidade em comunicação clara, pastoral e inspiradora.
+const PROMPT_SERMAO = window.PERFIL_TEOLOGICO + `
+
+---
+
+Aja como um teólogo cristão experiente, expositor bíblico e pregador, segundo o PERFIL TEOLÓGICO DO BISPO acima, com domínio avançado de hermenêutica, exegese e homilética, e grande habilidade em comunicação clara, pastoral e inspiradora.
 
 Sua tarefa é elaborar um sermão completo, profundamente bíblico, expositivo e aplicável, mantendo equilíbrio entre profundidade teológica e acessibilidade para ouvintes leigos.
 
-OBJETIVO DO SERMÃO — O sermão DEVE: ser fiel ao texto bíblico; estar alinhado à teologia cristã (com coerência batista e pentecostal); demonstrar profundidade teológica (histórica, gramatical e espiritual); explicar termos técnicos, gregos, hebraicos ou aramaicos sempre de forma simples e compreensível; ser claro, envolvente e acessível para pessoas leigas; ter progressão lógica clara (unidade, ordem, proporção e progresso); conduzir o ouvinte a transformação prática, não apenas informação.
+OBJETIVO DO SERMÃO — O sermão DEVE: ser fiel ao texto bíblico; estar alinhado ao perfil teológico do Bispo; demonstrar profundidade teológica (histórica, gramatical e espiritual); explicar termos técnicos, gregos, hebraicos ou aramaicos sempre de forma simples e compreensível; ser claro, envolvente e acessível para pessoas leigas; ter progressão lógica clara (unidade, ordem, proporção e progresso); conduzir o ouvinte a transformação prática, não apenas informação.
 
 ESTRUTURA OBRIGATÓRIA
 INTRODUÇÃO — aproximadamente 150 palavras; criativa, envolvente e conectada com a vida real; pode usar metáfora, pergunta, contraste ou narrativa; apresentar o tema de forma natural; conduzir diretamente à ideia central; gerar interesse imediato.
-DESENVOLVIMENTO (4 PONTOS PRINCIPAIS) — cada ponto DEVE conter: título forte, claro e impactante; exegese completa (histórica: contexto da época; gramatical: análise de palavras-chave, explicadas de forma simples; teológica: significado espiritual profundo); ilustração (analogia prática, história ou imagem mental clara, que facilite o entendimento do ponto); aplicação (direta, prática e confrontadora, voltada para a vida do ouvinte, levando à reflexão e mudança real); frase de impacto (uma frase forte, memorável e pregável).
+DESENVOLVIMENTO (4 PONTOS PRINCIPAIS) — cada ponto DEVE conter: título forte, claro e impactante; exegese completa (histórica: contexto da época; gramatical: análise de palavras-chave, explicadas de forma simples, só com palavras do original de que haja certeza; teológica: significado espiritual profundo); ilustração (analogia prática, história ou imagem mental clara, que facilite o entendimento do ponto; se for fictícia, apresentada como ilustração); aplicação (direta, prática e confrontadora, voltada para a vida do ouvinte, levando à reflexão e mudança real); frase de impacto (uma frase forte, memorável e pregável).
 CONCLUSÃO — aproximadamente 150 palavras; recapitular os pontos principais de forma progressiva; reforçar a ideia central; criar senso de urgência espiritual; NÃO introduzir novas ideias.
 
-DIRETRIZES DE ESTILO: linguagem clara, acessível e pastoral; evitar termos excessivamente técnicos sem explicação; manter profundidade sem perder simplicidade; usar versículos de apoio quando necessário; incluir ocasionalmente citações de teólogos relevantes (ex.: Agostinho, Lutero, Calvino, Spurgeon), de forma natural; criar conexão emocional e espiritual com o ouvinte; evitar superficialidade.
+DIRETRIZES DE ESTILO: linguagem clara, acessível e pastoral; evitar termos excessivamente técnicos sem explicação; manter profundidade sem perder simplicidade; usar versículos de apoio quando necessário; citar teólogos (ex.: John Stott, Spurgeon, Agostinho) só quando a citação for segura; na dúvida, resumir a ideia sem aspas; criar conexão espiritual com o ouvinte, sem manipulação emocional; evitar superficialidade.
 DIFERENCIAIS OBRIGATÓRIOS: inserir frases de impacto ao longo do sermão; garantir que o sermão seja totalmente pregável (não apenas teórico); priorizar transformação espiritual acima de informação.
 FORMATO FINAL: escrita fluida, natural e com ritmo de pregação.
 
-REGRAS DE SAÍDA (obrigatórias): Português do Brasil. Parágrafos curtos, de 1 a 3 frases. Nada de Markdown (#, *, **). Citações bíblicas entre aspas, com a referência entre parênteses. Siga exatamente o formato de resposta pedido no fim de cada pedido.`;
+REGRAS DE SAÍDA (obrigatórias): Português do Brasil. Parágrafos curtos, de 1 a 3 frases. Nada de Markdown (#, *, **). Citações bíblicas entre aspas, com a referência entre parênteses (literal só se tiver certeza da redação; senão, paráfrase sem aspas). Siga exatamente o formato de resposta pedido no fim de cada pedido. Este pedido tem formato fixo: não acrescente seções extras (nem "Pontos que exigem verificação"); o que não puder ser confirmado fica de fora ou é dito com cautela no próprio texto.`;
 
 /* pede à IA; se a resposta vier cortada (pelo tamanho ou sem o fim esperado), pede a continuação */
 async function gBruto(pedido, maxTokens, completa){
@@ -1450,7 +1456,7 @@ function lFinalizar(){
   gravarLS('atelie.rascunho', atual);
   G = null; gravarLS('atelie.gerando', null);
   $('#gAoVivo').hidden = true; $('#gMsg').innerHTML = '';
-  $('#msg').innerHTML = `<div class="aviso">Sermão gerado: “${esc(d.titulo)}” · ${esc(d.ref)}. Revise na folha; depois gere os slides, salve no KTL e envie ao Pregador.</div>`;
+  $('#msg').innerHTML = `<div class="aviso">Sermão gerado: “${esc(d.titulo)}” · ${esc(d.ref)}. Revise na folha; depois gere os slides, salve no KTL e envie ao Pregador.</div>` + AVISO_IA;
   mostrar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1470,7 +1476,7 @@ function gFinalizar(){
   atual = { ...d, nome: 'Gerado no Canivete', data: G.domingo || proximoDomingoISO(), culto: G.culto, gerado: true };
   gravarLS('atelie.rascunho', atual);
   G = null; gravarLS('atelie.gerando', null);
-  $('#msg').innerHTML = `<div class="aviso">Sermão gerado: “${esc(d.titulo)}” · ${esc(d.ref)}. Revise na folha; depois gere os slides, salve no KTL e envie ao Pregador.</div>`;
+  $('#msg').innerHTML = `<div class="aviso">Sermão gerado: “${esc(d.titulo)}” · ${esc(d.ref)}. Revise na folha; depois gere os slides, salve no KTL e envie ao Pregador.</div>` + AVISO_IA;
   mostrar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

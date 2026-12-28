@@ -10,8 +10,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script src="perfil.js"></script>
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Ateliê do Estudo" data-versao="0.17.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
+<script src="porteiro.js" data-app="Ateliê do Estudo" data-versao="0.18.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
 <script src="../pregador-visual/biblia.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -181,7 +182,7 @@ input[type=month],input[type=date],input[type=number],input[type=text],textarea{
    3. gera a versão dos adolescentes (RDA) a partir do estudo dos adultos
    4. revisa na folha (no formato do PDF das células), baixa PDF/DOCX e salva no KTL
    ===================================================================== */
-const VERSAO = '0.17.0';
+const VERSAO = '0.18.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 const IA_URL = 'https://promptflow-ia.eneaspr.workers.dev';
@@ -314,19 +315,23 @@ async function sugerirNumero(){
 /* =====================================================================
    2. IA — o prompt do Bispo, em partes (cada parte é um pedido curto)
    ===================================================================== */
-const PROMPT_BISPO = `Aja como um teólogo cristão experiente, expositor bíblico e pregador com sólida formação nas tradições batista e pentecostal, com domínio avançado de hermenêutica, exegese e homilética, e grande habilidade em comunicação clara, pastoral e inspiradora.
+const PROMPT_BISPO = window.PERFIL_TEOLOGICO + `
+
+---
+
+Aja como um teólogo cristão experiente, expositor bíblico e pregador, segundo o PERFIL TEOLÓGICO DO BISPO acima, com domínio avançado de hermenêutica, exegese e homilética, e grande habilidade em comunicação clara, pastoral e inspiradora.
 
 Sua tarefa é elaborar um Estudo Bíblico completo, profundamente bíblico, expositivo e aplicável, mantendo equilíbrio entre profundidade teológica e acessibilidade para ouvintes leigos.
 
-OBJETIVO DO ESTUDO — O Estudo DEVE: ser fiel ao texto bíblico; estar alinhado à teologia cristã (com coerência batista e pentecostal); ser claro, envolvente e acessível para pessoas leigas; ter progressão lógica clara (unidade, ordem, proporção e progresso); conduzir o ouvinte a transformação prática, não apenas informação.
+OBJETIVO DO ESTUDO — O Estudo DEVE: ser fiel ao texto bíblico; estar alinhado ao perfil teológico do Bispo; ser claro, envolvente e acessível para pessoas leigas; ter progressão lógica clara (unidade, ordem, proporção e progresso); conduzir o ouvinte a transformação prática, não apenas informação.
 
 ESTRUTURA OBRIGATÓRIA
 INTRODUÇÃO — aproximadamente 100 palavras; criativa, envolvente e conectada com a vida real; pode usar metáfora, pergunta, contraste ou narrativa; apresentar o tema de forma natural; conduzir diretamente à ideia central; gerar interesse imediato.
-DESENVOLVIMENTO (3 PONTOS PRINCIPAIS) — cada ponto DEVE conter: aproximadamente 350 palavras; título forte, claro e impactante; exegese completa (explicação do texto a que o ponto se refere); ilustração (analogia prática, história ou imagem mental clara, que facilite o entendimento do ponto); aplicação (direta, prática e confrontadora, voltada para a vida do ouvinte, levando à reflexão e mudança real); frase de impacto (uma frase forte, memorável e ensinável); transição (conectar naturalmente com o próximo ponto).
+DESENVOLVIMENTO (3 PONTOS PRINCIPAIS) — cada ponto DEVE conter: aproximadamente 350 palavras; título forte, claro e impactante; exegese completa (explicação do texto a que o ponto se refere); ilustração (analogia prática, história ou imagem mental clara, que facilite o entendimento do ponto; se for fictícia, apresentada como ilustração); aplicação (direta, prática e confrontadora, voltada para a vida do ouvinte, levando à reflexão e mudança real); frase de impacto (uma frase forte, memorável e ensinável); transição (conectar naturalmente com o próximo ponto).
 CONCLUSÃO — aproximadamente 80 palavras; recapitular os pontos principais de forma progressiva; reforçar a ideia central; criar senso de urgência espiritual; NÃO introduzir novas ideias.
 DESAFIO FINAL — chamado claro, direto e prático à ação.
 
-DIRETRIZES DE ESTILO: linguagem clara, acessível e pastoral; evitar termos excessivamente técnicos sem explicação; manter profundidade sem perder simplicidade; usar versículos de apoio quando necessário; criar conexão emocional e espiritual com o ouvinte; evitar superficialidade.
+DIRETRIZES DE ESTILO: linguagem clara, acessível e pastoral; evitar termos excessivamente técnicos sem explicação; manter profundidade sem perder simplicidade; usar versículos de apoio quando necessário; criar conexão espiritual com o ouvinte, sem manipulação emocional; evitar superficialidade.
 DIFERENCIAIS OBRIGATÓRIOS: inserir frases de impacto ao longo do estudo; garantir transições naturais entre os pontos; garantir que o estudo seja totalmente ensinável (não apenas teórico); priorizar transformação espiritual acima de informação.
 FORMATO FINAL: escrita fluida, natural e com ritmo de pregação.
 TAMANHO TOTAL: cerca de 1400 palavras (umas 3 páginas). Seja enxuto: cada parágrafo precisa ter uma função.`;
@@ -338,12 +343,17 @@ REGRAS DE SAÍDA (obrigatórias):
 - Siga exatamente o formato de resposta pedido no fim de cada pedido.
 - Parágrafos curtos: cada item de uma lista de parágrafos tem de 1 a 3 frases.
 - Nada de Markdown (#, *, **, _), nem rótulos como "Exegese:", "Ilustração:", "Aplicação:", "Transição:" no texto: tudo flui em parágrafos.
-- Citações bíblicas entre aspas, com a referência entre parênteses, por exemplo: "texto" (Atos 2:42).`;
+- Citações bíblicas entre aspas, com a referência entre parênteses, por exemplo: "texto" (Atos 2:42). Literal só se tiver certeza da redação; senão, paráfrase sem aspas.
+- Este pedido tem formato fixo: não acrescente seções extras (nem "Pontos que exigem verificação"); o que não puder ser confirmado fica de fora ou é dito com cautela no próprio texto.`;
 
-const PROMPT_RDA = `Você é um teólogo e pastor de adolescentes (12 a 17 anos) das tradições batista e pentecostal. Você adapta estudos bíblicos de célula escritos para adultos para a linguagem dos adolescentes, mantendo o mesmo texto bíblico, a mesma ideia central e a mesma fidelidade bíblica.
+const PROMPT_RDA = window.PERFIL_TEOLOGICO + `
+
+---
+
+Você é um teólogo e pastor de adolescentes (12 a 17 anos), segundo o PERFIL TEOLÓGICO DO BISPO acima. Você adapta estudos bíblicos de célula escritos para adultos para a linguagem dos adolescentes, mantendo o mesmo texto bíblico, a mesma ideia central e a mesma fidelidade bíblica.
 Como deve ser a versão dos adolescentes:
 - Fala direto com o adolescente ("você"), com frases mais curtas e vocabulário simples, sem ser infantil.
-- Exemplos e ilustrações NOVOS, tirados do mundo deles: escola, provas, amizades, família, celular, redes sociais, vídeos, jogos, esportes, comparação, ansiedade, pressão do grupo.
+- Exemplos e ilustrações NOVOS (os fictícios, apresentados como ilustração), tirados do mundo deles: escola, provas, amizades, família, celular, redes sociais, vídeos, jogos, esportes, comparação, ansiedade, pressão do grupo.
 - Mantém a explicação do texto (o que Paulo, Jesus etc. quis dizer), mas de forma acessível.
 - Aplicações concretas para a semana deles.
 - Cada ponto tem aproximadamente 300 palavras; o estudo inteiro, cerca de 1400 palavras (umas 3 páginas).
@@ -545,7 +555,7 @@ Formato:
     est.pontos = est.pontos.map(p => ({ titulo: p.titulo, paragrafos: p.paragrafos, frase: p.frase, perguntas: p.perguntas }));
     delete est.plano;
     E.adultos = est; delete E.parcialA; guardar();
-    $('#msg').innerHTML = `<div class="aviso">Estudo dos adultos pronto${est.versiculo ? '' : ' (não achei o texto bíblico na NAA deste aparelho: toque abaixo do texto bíblico na folha e escreva o versículo)'}. Revise na folha. Depois gere a versão dos adolescentes.</div>`;
+    $('#msg').innerHTML = `<div class="aviso">Estudo dos adultos pronto${est.versiculo ? '' : ' (não achei o texto bíblico na NAA deste aparelho: toque abaixo do texto bíblico na folha e escreva o versículo)'}. Revise na folha. Depois gere a versão dos adolescentes.</div>` + '<div class="aviso">⚠ Texto gerado por IA a partir do seu Perfil Teológico. Confira referências, citações e palavras do original antes de ensinar.</div>';
     trocarAba('adultos', true);   // a folha na tela ainda é a do estudo antigo: não pode ser gravada por cima do novo
   } catch (e){
     if (!e.jaMarcado) passo(i, 'falhou');
@@ -624,7 +634,7 @@ Formato:
     await emParalelo(rodada2, n => { i = n; });
     T.pontos = T.pontos.map(p => ({ titulo: p.titulo, paragrafos: p.paragrafos, frase: p.frase, perguntas: p.perguntas }));
     delete T.titulos; E.adolescentes = T; delete E.parcialT; guardar();
-    $('#msg').innerHTML = '<div class="aviso">Versão dos adolescentes pronta. Revise na aba “Adolescentes (RDA)”.</div>';
+    $('#msg').innerHTML = '<div class="aviso">Versão dos adolescentes pronta. Revise na aba “Adolescentes (RDA)”.</div>' + '<div class="aviso">⚠ Texto gerado por IA a partir do seu Perfil Teológico. Confira referências, citações e palavras do original antes de ensinar.</div>';
     trocarAba('adolescentes', true);
   } catch (e){
     if (!e.jaMarcado) passo(i, 'falhou');

@@ -12,6 +12,10 @@ O "canivete suíço" ministerial do Bispo: tudo num lugar só.
 - **Ateliê do Estudo** (`estudo.html`): escolhe um devocional do mês (Vida Plena), mostra se o texto já virou estudo, gera o estudo dos adultos com o prompt do Bispo e a versão dos adolescentes (RDA), deixa revisar na folha, baixa PDF e DOCX com os nomes de sempre e salva os dois no KTL.
 - Os cômodos (Palavra, Púlpito, Rebanho, Formação, Mesa) levam aos outros apps.
 
+## IA e perfil teológico
+
+Todo conteúdo teológico gerado por IA no Canivete (Ateliê do Sermão e slides, Ateliê do Estudo e versão dos adolescentes, análise do Comparar versões) segue o **Perfil Teológico do Bispo** (Prompt Mestre nº 001, v1.0, 28/12/2026), guardado num só arquivo: `perfil.js` (constante `PERFIL_TEOLOGICO`). Para atualizar o perfil, troque só esse arquivo. Os textos gerados mostram um aviso de que foram feitos por IA e devem ser conferidos. As chamadas à IA passam pelo Worker protegido pelo login (nenhuma chave secreta no código).
+
 O Canivete só **lê** os outros apps; para editar, os botões abrem o app de origem.
 
 ## Banco de dados (Supabase, projeto quiz-biblico)
