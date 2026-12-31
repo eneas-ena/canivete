@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Memória" data-versao="0.18.0"></script>
+<script src="porteiro.js" data-app="Memória" data-versao="0.19.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +25,7 @@ html{touch-action:manipulation}
   --fundo:#F5F1E6; --cartao:#FFFFFF; --cartao2:#F8F4EA; --texto:#0F1B33; --mudo:#4E5A70;
   --borda:#E2D9C2; --ouro:#C9A227; --ouroTexto:#7D600B; --marca:#F6E7A6; --perigo:#A33A26;
 }
+[data-tema="sunset"]{ --fundo:#24161C; --cartao:#33202A; --cartao2:#3D2631; --texto:#FBEBDD; --mudo:#D8B3A3; --borda:#5A3A42; --ouro:#E8975A; --ouroTexto:#F2B072; --marca:#4A2A1C; --perigo:#FF9F8A; }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;cursor:pointer}
@@ -71,6 +72,12 @@ form.busca input:focus{outline:2px solid var(--ouro);border-color:var(--ouro)}
 #leitor .topo h3{margin:0;font-family:'Cormorant Garamond',serif;font-size:28px;line-height:1.1}
 #leitor .meta{margin-top:6px;font-size:14px;color:var(--mudo);line-height:1.5}
 #leitor .meta b{color:var(--ouroTexto);font-weight:500}
+#leitor .l-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--borda)}
+#leitor .l-acoes[hidden]{display:none}
+#leitor .btn-l{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--borda);background:var(--cartao);color:var(--texto);font-size:14px;font-weight:500}
+#leitor .btn-l:first-child{background:var(--ouro);border-color:var(--ouro);color:#0F1B33;font-weight:600}
+#leitor .btn-l:disabled{opacity:.45}
+#leitor .l-msg{font-size:13px;color:var(--mudo)}
 #leitor .corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 22px calc(env(safe-area-inset-bottom,0px) + 30px);font-size:17px;line-height:1.65;white-space:pre-wrap}
 mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
 #lNav{display:none;align-items:center;justify-content:space-between;gap:8px;padding:10px 18px;border-bottom:1px solid var(--borda);background:var(--cartao)}
@@ -136,6 +143,13 @@ mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
       <div class="meio" id="lPos"></div>
       <button class="navbtn" id="lProx" type="button">Próxima ›</button>
     </div>
+    <div class="l-acoes" id="lAcoes" role="toolbar" aria-label="Salvar ou compartilhar">
+      <button class="btn-l" type="button" id="lCompartilhar">Compartilhar</button>
+      <button class="btn-l" type="button" id="lWord">Baixar Word</button>
+      <button class="btn-l" type="button" id="lTxt">Baixar texto</button>
+      <button class="btn-l" type="button" id="lCopiar">Copiar</button>
+      <span class="l-msg" id="lMsg" aria-live="polite"></span>
+    </div>
     <div class="corpo" id="lCorpo"></div>
   </div>
 </div>
@@ -148,7 +162,7 @@ mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
      (arquivos memoria_etapa1.sql e memoria_etapa1b.sql).
    · Login: porteiro.js (o mesmo dos outros apps pessoais).
    ===================================================================== */
-const VERSAO = '0.18.0';
+const VERSAO = '0.19.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 
@@ -167,14 +181,19 @@ $('#versao').textContent = 'v' + VERSAO;
 $('#versao2').textContent = 'v' + VERSAO;
 const SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const LUA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const POR_DO_SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M16 5l-4 4-4-4"/></svg>';
+/* três modos: escuro → claro → sunset → escuro (o ícone mostra o próximo) */
+const TEMAS = ['escuro', 'claro', 'sunset'];
+const ICONE_TEMA = { escuro: SOL, claro: POR_DO_SOL, sunset: LUA };
+const COR_BARRA = { escuro: '#0F1B33', claro: '#F5F1E6', sunset: '#24161C' };
 function aplicarTema(t){
   document.documentElement.dataset.tema = t;
-  $('#bTema').innerHTML = t === 'claro' ? LUA : SOL;
-  document.querySelector('meta[name="theme-color"]').content = t === 'claro' ? '#F5F1E6' : '#0F1B33';
+  if (!TEMAS.includes(t)) t = 'escuro'; $('#bTema').innerHTML = ICONE_TEMA[t]; $('#bTema').title = 'Modo de tela: ' + t + ' (toque para trocar)';
+  { const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = COR_BARRA[t]; }
   gravarLS('canivete.tema', t);
 }
 aplicarTema(lerLS('canivete.tema', 'escuro'));
-$('#bTema').onclick = () => aplicarTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');
+$('#bTema').onclick = () => aplicarTema(TEMAS[(TEMAS.indexOf(document.documentElement.dataset.tema) + 1) % TEMAS.length]);
 $('#bAtualizar').onclick = () => { if (window.porteiroAtualizar) window.porteiroAtualizar(); else location.reload(); };
 
 /* ---------- conexão com o Supabase (mesmo login dos outros apps) ---------- */
@@ -398,11 +417,13 @@ function pintarNav(pos){
 async function abrir(id, posVersao){
   if (posVersao == null) versoes = null;
   $('#lTitulo').textContent = 'Abrindo…'; $('#lMeta').textContent = ''; $('#lCorpo').textContent = '';
+  docAtual = null; $('#lAcoes').hidden = true; $('#lMsg').textContent = '';
   mostrarLeitor();
   pintarNav(posVersao);
   const c = cliente();
   const { data, error } = c ? await c.rpc('memoria_documento', { p_id: id }) : { data: null, error: { message: 'sem conexão' } };
   const d = data && data[0];
+  if (d && !error){ docAtual = d; $('#lAcoes').hidden = false; }
   if (error || !d){ $('#lTitulo').textContent = 'Não consegui abrir'; $('#lCorpo').textContent = error ? error.message : 'Documento não encontrado.'; return; }
   $('#lTitulo').textContent = d.titulo || '(sem título)';
   $('#lMeta').innerHTML = [
@@ -414,6 +435,76 @@ async function abrir(id, posVersao){
   $('#lCorpo').innerHTML = ultimo.linhas[0] && ultimo.linhas[0].motivo === 'palavra' ? destacar(corpo, ultimo.q) : corpo;
   $('#lCorpo').scrollTop = 0;
 }
+
+/* ---------- salvar ou compartilhar o documento aberto ---------- */
+let docAtual = null;
+const nomeArquivo = (d, ext) => `${(d.titulo || 'Documento').toUpperCase()}${d.referencia ? ' - ' + String(d.referencia).replace(/:/g, '.') : ''}.${ext}`.replace(/[\\/?%*|"<>]/g, '').trim();
+function cabecalhoTexto(d){
+  return [d.titulo || '', d.referencia ? 'TEXTO: ' + d.referencia : '', [NOMES_TIPO[d.tipo] || d.tipo, d.quando, d.lugar].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+}
+const textoInteiro = d => cabecalhoTexto(d) + '\n\n' + textoLimpo(d.conteudo || '');
+function lAviso(t){ $('#lMsg').textContent = t; clearTimeout(lAviso.t); lAviso.t = setTimeout(() => $('#lMsg').textContent = '', 3500); }
+function baixarBlob(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+let _docx = null;
+function carregarDocx(){
+  if (window.docx) return Promise.resolve(window.docx);
+  if (!_docx) _docx = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'docx.min.js';
+    sc.onload = () => window.docx ? ok(window.docx) : erro(new Error('biblioteca docx')); sc.onerror = () => { _docx = null; erro(new Error('não carregou a biblioteca do Word')); }; document.head.appendChild(sc); });
+  return _docx;
+}
+/* Word com o mesmo jeito dos DOCX do Bispo: A4, margens 2 cm, Arial 12, título bronze */
+async function docxDoDocumento(d){
+  const D = await carregarDocx();
+  const { Document, Paragraph, TextRun, AlignmentType, Packer, UnderlineType } = D;
+  const BRONZE = 'AB7942', P = [];
+  P.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: (d.titulo || '').toUpperCase(), bold: true, size: 36, color: BRONZE })] }), new Paragraph({ children: [] }));
+  if (d.referencia) P.push(new Paragraph({ children: [new TextRun({ text: 'TEXTO', bold: true, size: 28, color: BRONZE, underline: { type: UnderlineType.SINGLE } }), new TextRun({ text: ': ' + d.referencia })] }));
+  const meta = [NOMES_TIPO[d.tipo] || d.tipo, d.quando, d.lugar].filter(Boolean).join(' · ');
+  if (meta) P.push(new Paragraph({ children: [new TextRun({ text: meta, italics: true, size: 20, color: '666666' })] }));
+  P.push(new Paragraph({ children: [] }));
+  textoLimpo(d.conteudo || '').split('\n').forEach(l => P.push(new Paragraph({ children: l.trim() ? [new TextRun({ text: l })] : [] })));
+  const doc = new Document({ creator: 'Canivete · Memória', title: d.titulo || 'Documento',
+    styles: { default: { document: { run: { font: 'Arial', size: 24 }, paragraph: { alignment: AlignmentType.JUSTIFIED } } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: P }] });
+  return Packer.toBlob(doc);
+}
+async function lWord(){
+  if (!docAtual) return; const b = $('#lWord'); b.disabled = true; b.textContent = 'Gerando…';
+  try { baixarBlob(await docxDoDocumento(docAtual), nomeArquivo(docAtual, 'docx')); lAviso('Word baixado.'); }
+  catch (e){ lAviso('Não consegui gerar o Word: ' + (e.message || e)); }
+  b.disabled = false; b.textContent = 'Baixar Word';
+}
+function lTxt(){ if (!docAtual) return; baixarBlob(new Blob([textoInteiro(docAtual)], { type: 'text/plain;charset=utf-8' }), nomeArquivo(docAtual, 'txt')); lAviso('Texto baixado.'); }
+async function lCopiar(){
+  if (!docAtual) return; const t = textoInteiro(docAtual); let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch {
+    const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+    try { ok = document.execCommand('copy'); } catch {} a.remove();
+  }
+  lAviso(ok ? 'Copiado ✓' : 'Não consegui copiar.');
+}
+/* Compartilhar: no iPad/iPhone abre a folha de compartilhar (WhatsApp, e-mail, AirDrop, Arquivos) com o Word;
+   se o aparelho não aceitar arquivo, manda o texto; sem a folha de compartilhar, baixa o Word */
+async function lCompartilhar(){
+  if (!docAtual) return; const d = docAtual, b = $('#lCompartilhar'); b.disabled = true;
+  try {
+    if (navigator.share){
+      let arquivo = null;
+      try { arquivo = new File([await docxDoDocumento(d)], nomeArquivo(d, 'docx'), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); } catch {}
+      if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) await navigator.share({ files: [arquivo], title: d.titulo || 'Documento' });
+      else await navigator.share({ title: d.titulo || 'Documento', text: textoInteiro(d) });
+    } else { await lWord(); lAviso('Este navegador não tem “compartilhar”: baixei o Word.'); }
+  } catch (e){ if (e && e.name !== 'AbortError') lAviso('Não consegui compartilhar: ' + (e.message || e)); }
+  b.disabled = false;
+}
+$('#lCompartilhar').onclick = lCompartilhar;
+$('#lWord').onclick = lWord;
+$('#lTxt').onclick = lTxt;
+$('#lCopiar').onclick = lCopiar;
+
 function fechar(){ const L = $('#leitor'); L.classList.remove('aberto'); L.setAttribute('aria-hidden', 'true'); versoes = null; }
 $('#lFechar').onclick = fechar;
 $('#leitor').addEventListener('click', e => { if (e.target.id === 'leitor') fechar(); });

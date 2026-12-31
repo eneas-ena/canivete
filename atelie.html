@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <script src="perfil.js"></script>
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Ateliê do Sermão" data-versao="0.18.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
+<script src="porteiro.js" data-app="Ateliê do Sermão" data-versao="0.19.0" data-protege="https://promptflow-ia.eneaspr.workers.dev"></script>
 <script src="../pregador-visual/biblia.js"></script>
 <script src="mammoth.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +21,7 @@
 html{touch-action:manipulation}
 :root{ --fundo:#0B1426; --cartao:#13213D; --cartao2:#182A4C; --texto:#F3EEDF; --mudo:#A8B3C7; --borda:#26385C; --ouro:#C9A227; --ouroTexto:#D9B64A; --perigo:#E58B7A; }
 [data-tema="claro"]{ --fundo:#F5F1E6; --cartao:#FFFFFF; --cartao2:#F8F4EA; --texto:#0F1B33; --mudo:#4E5A70; --borda:#E2D9C2; --ouro:#C9A227; --ouroTexto:#7D600B; --perigo:#A33A26; }
+[data-tema="sunset"]{ --fundo:#24161C; --cartao:#33202A; --cartao2:#3D2631; --texto:#FBEBDD; --mudo:#D8B3A3; --borda:#5A3A42; --ouro:#E8975A; --ouroTexto:#F2B072; --perigo:#FF9F8A; }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;cursor:pointer}
@@ -249,7 +250,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
    · Saem: Big Idea, "Desenvolvimento", rótulos, transições, Desafio Final, Apelo, Resumindo
    · Itálico (palavras gregas) e negrito do original são mantidos
    ===================================================================== */
-const VERSAO = '0.18.0';
+const VERSAO = '0.19.0';
 const BRONZE = 'AB7942';
 
 const $ = s => document.querySelector(s);
@@ -261,9 +262,14 @@ const gravarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); }
 $('#versao').textContent = 'v' + VERSAO;
 const SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const LUA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-function aplicarTema(t){ document.documentElement.dataset.tema = t; $('#bTema').innerHTML = t === 'claro' ? LUA : SOL; gravarLS('canivete.tema', t); }
+const POR_DO_SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M16 5l-4 4-4-4"/></svg>';
+/* três modos: escuro → claro → sunset → escuro (o ícone mostra o próximo) */
+const TEMAS = ['escuro', 'claro', 'sunset'];
+const ICONE_TEMA = { escuro: SOL, claro: POR_DO_SOL, sunset: LUA };
+const COR_BARRA = { escuro: '#0F1B33', claro: '#F5F1E6', sunset: '#24161C' };
+function aplicarTema(t){ document.documentElement.dataset.tema = t; if (!TEMAS.includes(t)) t = 'escuro'; $('#bTema').innerHTML = ICONE_TEMA[t]; $('#bTema').title = 'Modo de tela: ' + t + ' (toque para trocar)'; gravarLS('canivete.tema', t); }
 aplicarTema(lerLS('canivete.tema', 'escuro'));
-$('#bTema').onclick = () => aplicarTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');
+$('#bTema').onclick = () => aplicarTema(TEMAS[(TEMAS.indexOf(document.documentElement.dataset.tema) + 1) % TEMAS.length]);
 $('#bAtualizar').onclick = () => { if (window.porteiroAtualizar) window.porteiroAtualizar(); else location.reload(); };
 
 /* =====================================================================
