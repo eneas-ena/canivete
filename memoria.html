@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Memória" data-versao="0.19.0"></script>
+<script src="porteiro.js" data-app="Memória" data-versao="0.19.1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -162,7 +162,7 @@ mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
      (arquivos memoria_etapa1.sql e memoria_etapa1b.sql).
    · Login: porteiro.js (o mesmo dos outros apps pessoais).
    ===================================================================== */
-const VERSAO = '0.19.0';
+const VERSAO = '0.19.1';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 
@@ -423,7 +423,7 @@ async function abrir(id, posVersao){
   const c = cliente();
   const { data, error } = c ? await c.rpc('memoria_documento', { p_id: id }) : { data: null, error: { message: 'sem conexão' } };
   const d = data && data[0];
-  if (d && !error){ docAtual = d; $('#lAcoes').hidden = false; }
+  if (d && !error){ docAtual = d; $('#lAcoes').hidden = false; prepararArquivo(d); }
   if (error || !d){ $('#lTitulo').textContent = 'Não consegui abrir'; $('#lCorpo').textContent = error ? error.message : 'Documento não encontrado.'; return; }
   $('#lTitulo').textContent = d.titulo || '(sem título)';
   $('#lMeta').innerHTML = [
@@ -486,19 +486,27 @@ async function lCopiar(){
   }
   lAviso(ok ? 'Copiado ✓' : 'Não consegui copiar.');
 }
-/* Compartilhar: no iPad/iPhone abre a folha de compartilhar (WhatsApp, e-mail, AirDrop, Arquivos) com o Word;
-   se o aparelho não aceitar arquivo, manda o texto; sem a folha de compartilhar, baixa o Word */
-async function lCompartilhar(){
-  if (!docAtual) return; const d = docAtual, b = $('#lCompartilhar'); b.disabled = true;
+/* Compartilhar: o Word é montado assim que o documento abre, porque o Mac (Safari/Chrome) só deixa
+   compartilhar se a folha abrir na hora do toque; esperar montar o arquivo depois do toque dava "Permission denied".
+   No iPad/iPhone abre a folha de compartilhar com o Word; se o aparelho não aceitar arquivo, manda o texto. */
+let arquivoPronto = null;
+async function prepararArquivo(d){
+  arquivoPronto = null;
   try {
-    if (navigator.share){
-      let arquivo = null;
-      try { arquivo = new File([await docxDoDocumento(d)], nomeArquivo(d, 'docx'), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); } catch {}
-      if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) await navigator.share({ files: [arquivo], title: d.titulo || 'Documento' });
-      else await navigator.share({ title: d.titulo || 'Documento', text: textoInteiro(d) });
-    } else { await lWord(); lAviso('Este navegador não tem “compartilhar”: baixei o Word.'); }
-  } catch (e){ if (e && e.name !== 'AbortError') lAviso('Não consegui compartilhar: ' + (e.message || e)); }
-  b.disabled = false;
+    const blob = await docxDoDocumento(d);
+    if (docAtual === d) arquivoPronto = new File([blob], nomeArquivo(d, 'docx'), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  } catch {}
+}
+function lCompartilhar(){
+  if (!docAtual) return; const d = docAtual;
+  if (!navigator.share){ lWord().then(() => lAviso('Este navegador não tem “compartilhar”: baixei o Word.')); return; }
+  const comArquivo = arquivoPronto && navigator.canShare && navigator.canShare({ files: [arquivoPronto] });
+  const dados = comArquivo ? { files: [arquivoPronto], title: d.titulo || 'Documento' } : { title: d.titulo || 'Documento', text: textoInteiro(d) };
+  navigator.share(dados).catch(e => {
+    if (!e || e.name === 'AbortError') return;                       // a pessoa fechou a folha
+    if (e.name === 'NotAllowedError'){ lWord().then(() => lAviso('Este computador não deixou compartilhar: baixei o Word.')); return; }
+    lAviso('Não consegui compartilhar: ' + (e.message || e));
+  });
 }
 $('#lCompartilhar').onclick = lCompartilhar;
 $('#lWord').onclick = lWord;
