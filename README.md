@@ -7,7 +7,7 @@ O "canivete suíço" ministerial do Bispo: tudo num lugar só.
 ## O que tem aqui
 
 - **Hoje** (`index.html`): a chave do dia (sermões do próximo domingo no Calendário do KTL e estudos de célula da semana), a agenda do UNI, o mural e o devocional do Vida Plena, o dólar, o aviso de backup e sugestões da IA.
-- **Memória** (`memoria.html`): digite um texto bíblico ou um tema e veja o que já foi pregado, ensinado e escrito sobre ele. O documento aberto pode ser compartilhado (Word, pela folha de compartilhar do iPad/iPhone), baixado em Word ou texto, ou copiado.
+- **Memória** (`memoria.html`): digite um texto bíblico ou um tema e veja o que já foi pregado, ensinado e escrito sobre ele. Os resultados podem ser ordenados por relevância, mais recentes ou mais antigos (a escolha fica lembrada). O documento aberto pode ser compartilhado (Word, pela folha de compartilhar do iPad/iPhone), baixado em Word ou texto, ou copiado.
 - **Ateliê do Sermão** (`atelie.html`): abre o DOCX gerado pela IA, diagrama na receita do Bispo (bullets, frases de impacto, bronze), deixa revisar negritos e baixa o DOCX pronto. Também gera os slides (capa, texto bíblico da NAA guardada pelo Pregador, pontos, frases de impacto, conclusão), com escolha de cor, em PDF para o Pregador. O botão "Enviar ao Pregador" abre o Pregador Visual com um sermão novo já preenchido (Word, slides, título, data e texto base).
 - **Ateliê do Estudo** (`estudo.html`): escolhe um devocional do mês (Vida Plena), mostra se o texto já virou estudo, gera o estudo dos adultos com o prompt do Bispo e a versão dos adolescentes (RDA), deixa revisar na folha, baixa PDF e DOCX com os nomes de sempre e salva os dois no KTL.
 - Os cômodos (Palavra, Púlpito, Rebanho, Formação, Mesa) levam aos outros apps.

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pesquisa.js"></script>
-<script src="porteiro.js" data-app="Memória" data-versao="0.19.1"></script>
+<script src="porteiro.js" data-app="Memória" data-versao="0.20.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,8 @@ form.busca input:focus{outline:2px solid var(--ouro);border-color:var(--ouro)}
 .resumo{margin-top:26px;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600}
 .resumo small{display:block;font-family:Inter,sans-serif;font-size:14px;font-weight:400;color:var(--mudo);margin-top:2px}
 .filtros{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.filtros.ordem{align-items:center;margin-top:8px}
+.rot-ordem{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mudo);margin-right:2px}
 .grupo{margin-top:24px}
 .grupo h2{font-family:Cinzel,serif;font-size:13px;letter-spacing:2px;color:var(--ouroTexto);margin:0 0 10px;font-weight:600}
 .grupo h2 span{color:var(--mudo);font-family:Inter,sans-serif;letter-spacing:0;font-weight:400}
@@ -162,7 +164,7 @@ mark{background:var(--marca);color:inherit;border-radius:3px;padding:0 2px}
      (arquivos memoria_etapa1.sql e memoria_etapa1b.sql).
    · Login: porteiro.js (o mesmo dos outros apps pessoais).
    ===================================================================== */
-const VERSAO = '0.19.1';
+const VERSAO = '0.20.0';
 const SUPA_URL = 'https://ghjbljypxksubmcsvaig.supabase.co';
 const SUPA_KEY = 'sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby';
 
@@ -254,6 +256,24 @@ async function buscar(q){
 
 function chaveTitulo(t){ return semAcento(t).replace(/[^a-z0-9]+/g, ' ').trim(); }
 function ano(l){ const m = String(l.quando || '').match(/(\d{4})$/); return m ? +m[1] : null; }
+/* data para ordenar: "27/12/2026" → 20261227; "2013" (só o ano) → 20130101; sem data → null */
+function dataNum(l){
+  const q = String(l.quando || ''), m = q.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return +(m[3] + m[2] + m[1]);
+  const a = ano(l); return a ? a * 10000 + 101 : null;
+}
+/* ordem dos cartões: relevância (como vem da busca), mais recentes ou mais antigos primeiro */
+const ORDENS = [['relevancia', 'Relevância'], ['recentes', 'Mais recentes'], ['antigos', 'Mais antigos']];
+let ordem = lerLS('canivete.memoria.ordem', 'relevancia');
+if (!ORDENS.some(o => o[0] === ordem)) ordem = 'relevancia';
+function ordenarCartoes(juntos){
+  if (ordem === 'relevancia') return juntos;
+  const rec = ordem === 'recentes';
+  const chave = g => { const ds = g.itens.map(dataNum).filter(Boolean); return ds.length ? (rec ? Math.max(...ds) : Math.min(...ds)) : null; };
+  return juntos.map((g, i) => ({ g, i, k: chave(g) }))
+    .sort((a, b) => (a.k == null) - (b.k == null) || (a.k == null ? 0 : (rec ? b.k - a.k : a.k - b.k)) || a.i - b.i)
+    .map(x => x.g);
+}
 
 function pintar(){
   const { q, linhas, filtro } = ultimo;
@@ -288,6 +308,11 @@ function pintar(){
       '</div>';
   }
 
+  // ordem
+  html += '<div class="filtros ordem" role="group" aria-label="Ordem"><span class="rot-ordem">Ordem</span>' +
+    ORDENS.map(([v, r]) => `<button class="chip ${ordem === v ? 'ativo' : ''}" type="button" data-o="${v}" aria-pressed="${ordem === v}">${r}</button>`).join('') +
+    (linhas.length >= 300 && !porTexto && ordem !== 'relevancia' ? '<span class="rot-ordem" style="text-transform:none;letter-spacing:0">entre os 300 mais relevantes</span>' : '') + '</div>';
+
   const visiveis = linhas.filter(l => filtro === 'todos' || l.tipo === filtro);
   let grupos;
   if (porTexto){
@@ -308,7 +333,7 @@ function pintar(){
       mapa.get(k).itens.push(l);
     });
     html += `<section class="grupo"><h2>${esc(nome.toUpperCase())} <span>· ${juntos.length}</span></h2><div class="lista">` +
-      juntos.map(g => {
+      ordenarCartoes(juntos).map(g => {
         const i = cartoes.push(g.itens) - 1, l = g.itens[0], n = g.itens.length;
         const refs = [...new Set(g.itens.map(x => x.referencia).filter(Boolean))];
         const anosG = g.itens.map(ano).filter(Boolean);
@@ -328,6 +353,7 @@ function pintar(){
   });
   saida.innerHTML = html;
   saida.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { ultimo.filtro = b.dataset.f; pintar(); });
+  saida.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { ordem = b.dataset.o; gravarLS('canivete.memoria.ordem', ordem); pintar(); });
   saida.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
     const itens = cartoes[+b.dataset.c];
     if (itens.length === 1) abrir(itens[0].documento); else abrirVersoes(itens);
